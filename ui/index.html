@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="en" data-view="popup">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div class="brand">
+          <span class="mark" aria-hidden="true"
+            ><i></i><i></i><i></i><i></i
+          ></span>
+          <span
+            ><strong dir="ltr">SoundCloud</strong><br /><span
+              data-i18n="playerName"
+            ></span
+          ></span>
+        </div>
+        <div class="header-actions">
+          <button id="popout" class="icon" data-label="popout">
+            <img src="../assets/window.svg" alt="" /></button
+          ><button
+            id="settingsButton"
+            class="icon"
+            aria-controls="settings"
+            aria-expanded="false"
+            data-label="settings"
+          >
+            <img src="../assets/cog.svg" alt="" />
+          </button>
+        </div>
+      </header>
+      <section id="player">
+        <div id="session" hidden>
+          <div class="player-layout">
+            <div class="track">
+              <div id="artwork" class="artwork-frame" aria-hidden="true">
+                <div id="cover" class="cover">
+                  <span class="mark"><i></i><i></i><i></i><i></i></span>
+                </div>
+              </div>
+              <div class="track-info">
+                <div class="track-text">
+                  <h1 id="title"><bdi id="titleText">—</bdi></h1>
+                  <p id="artist"><bdi id="artistText"></bdi></p>
+                </div>
+                <button id="openTrack" class="icon" data-label="openSoundCloud">
+                  <span class="external-icon" aria-hidden="true"></span>
+                </button>
+              </div>
+            </div>
+            <div class="control-deck">
+              <div class="timeline" dir="ltr">
+                <input
+                  id="progress"
+                  type="range"
+                  min="0"
+                  max="100"
+                  step="0.1"
+                  value="0"
+                  data-label="seek"
+                />
+                <div class="times">
+                  <span id="current">0:00</span><span id="duration">0:00</span>
+                </div>
+              </div>
+              <div class="transport">
+                <button id="shuffle" class="icon" data-label="shuffle">
+                  <img src="../assets/audio/shuffle.svg" alt="" /></button
+                ><button id="prev" class="icon" data-label="previous">
+                  <img src="../assets/audio/prev.svg" alt="" /></button
+                ><button id="toggle" class="play" data-label="play">
+                  <span class="play-icon" aria-hidden="true"></span></button
+                ><button id="next" class="icon" data-label="next">
+                  <img src="../assets/audio/next.svg" alt="" /></button
+                ><button id="repeat" class="icon" data-label="repeat">
+                  <img src="../assets/audio/repeat.svg" alt="" />
+                </button>
+              </div>
+              <div class="secondary">
+                <div class="action-group">
+                  <button
+                    id="fav"
+                    class="icon icon-toggle"
+                    data-label="like"
+                    aria-pressed="false"
+                  >
+                    <svg
+                      viewBox="0 0 16 16"
+                      stroke-width="1.35"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path
+                        d="M10.805 3c-2.02 0-2.804 2.345-2.804 2.345S7.213 3 5.196 3C3.494 3 1.748 4.096 2.03 6.514c.344 2.953 5.725 6.479 5.963 6.487.238.008 5.738-3.722 5.988-6.5C14.188 4.201 12.507 3 10.805 3z"
+                      />
+                    </svg>
+                  </button>
+                  <button
+                    id="follow"
+                    class="icon icon-toggle"
+                    data-label="follow"
+                    aria-pressed="false"
+                  >
+                    <svg
+                      viewBox="0 0 24 24"
+                      stroke-width="1.8"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <circle class="follow-person" cx="9" cy="8" r="3" />
+                      <path
+                        class="follow-person"
+                        d="M3 20v-1a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v1z"
+                      />
+                      <path class="follow-plus" d="M18 7v6m-3-3h6" />
+                      <path class="follow-check" d="m15 10 2 2 4-4" />
+                    </svg>
+                  </button>
+                </div>
+                <div class="audio-controls">
+                  <button
+                    id="mute"
+                    class="icon icon-toggle"
+                    data-label="mute"
+                    aria-pressed="false"
+                  >
+                    <svg
+                      viewBox="0 0 24 24"
+                      stroke-width="1.8"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="M11 5 6 9H3v6h3l5 4z" />
+                      <path
+                        class="volume-waves"
+                        d="M15 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"
+                      />
+                      <path class="mute-slash-gap" d="m3 3 18 18" />
+                      <path class="mute-slash" d="m3 3 18 18" />
+                    </svg>
+                  </button>
+                  <input
+                    id="volume"
+                    type="range"
+                    min="0"
+                    max="100"
+                    step="10"
+                    data-label="volume"
+                  />
+                  <button
+                    id="resetPlaybackRate"
+                    class="icon"
+                    data-label="resetPlaybackRate"
+                    disabled
+                  >1×</button>
+                  <input
+                    id="playbackRate"
+                    type="range"
+                    min="0.5"
+                    max="2"
+                    step="0.01"
+                    value="1"
+                    data-label="playbackRate"
+                    disabled
+                  />
+                </div>
+                <div class="action-group">
+                  <button
+                    id="share"
+                    aria-controls="sharePanel"
+                    aria-expanded="false"
+                    class="icon"
+                    data-label="share"
+                  >
+                    <img src="../assets/share/share.svg" alt="" /></button
+                  ><button
+                    id="descriptionButton"
+                    aria-controls="descriptionPanel"
+                    aria-expanded="false"
+                    class="icon"
+                    data-label="description"
+                  >
+                    <img src="../assets/info.svg" alt="" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div id="sharePanel" class="panel" hidden>
+            <label
+              ><span data-i18n="shareLink"></span
+              ><input id="link" readonly dir="ltr" /></label
+            ><label class="check"
+              ><input id="timestamp" type="checkbox" /><span
+                data-i18n="includeTime"
+              ></span
+            ></label>
+            <div class="row">
+              <button id="copy" class="button" data-i18n="copy"></button
+              ><button id="twitter" class="button">X</button
+              ><button id="threads" class="button">Threads</button
+              ><button id="bsky" class="button">Bluesky</button>
+            </div>
+          </div>
+          <div id="descriptionPanel" class="panel" hidden>
+            <h2 data-i18n="description"></h2>
+            <p id="descriptionText" dir="auto"></p>
+          </div>
+        </div>
+        <div id="status" class="status" role="status" hidden></div>
+      </section>
+      <section id="settings" hidden>
+        <div class="settings-title">
+          <button id="back" class="text-button" data-i18n="back"></button>
+          <h1 data-i18n="settings"></h1>
+        </div>
+        <div class="field-row">
+          <label>
+            <span data-i18n="language"></span>
+            <span class="select-field">
+              <select id="language">
+                <option value="en">English</option>
+                <option value="ar">العربية</option>
+              </select>
+            </span>
+          </label>
+          <label>
+            <span data-i18n="colorMode"></span>
+            <span class="select-field">
+              <select id="colorMode">
+                <option value="system" data-i18n="system"></option>
+                <option value="light" data-i18n="light"></option>
+                <option value="dark" data-i18n="dark"></option>
+              </select>
+            </span>
+          </label>
+        </div>
+        <h2 data-i18n="appearance"></h2>
+        <p data-i18n="chooseStyle"></p>
+        <div class="styles" role="radiogroup" data-label="chooseStyle">
+          <button class="style-card" data-style="sleeve" role="radio">
+            <span class="preview sleeve-preview"><i></i><b></b><em></em></span
+            ><strong>Sleeve</strong
+            ><small data-i18n="sleeveDesc"></small></button
+          ><button class="style-card" data-style="console" role="radio">
+            <span class="preview console-preview"><i></i><b></b><em></em></span
+            ><strong>Console</strong><small data-i18n="consoleDesc"></small>
+          </button>
+        </div>
+        <details>
+          <summary data-i18n="advanced"></summary>
+          <div class="field-row">
+            <label>
+              <span data-i18n="fontSize"></span>
+              <input id="fontSize" type="number" min="12" max="20" />
+            </label>
+            <label>
+              <span data-i18n="fontFamily"></span>
+              <span class="select-field">
+                <select id="fontFamily">
+                  <option value="default" data-i18n="styleDefault"></option>
+                  <option value="Fustat">Fustat</option>
+                  <option value="Firjar">Firjar</option>
+                  <option value="system-ui" data-i18n="systemFont"></option>
+                </select>
+              </span>
+            </label>
+            <label>
+              <span data-i18n="accentColor"></span>
+              <input id="accentColor" type="color" />
+            </label>
+            <label>
+              <span data-i18n="backgroundColor"></span>
+              <input id="backgroundColor" type="color" />
+            </label>
+          </div>
+          <p id="colorError" role="status"></p>
+          <button
+            id="resetAppearance"
+            class="button"
+            data-i18n="resetAppearance"
+          ></button
+          ><label class="check"
+            ><input id="titleMotion" type="checkbox" /><span
+              data-i18n="titleMotion"
+            ></span></label
+          ><label class="check"
+            ><input id="showArtwork" type="checkbox" /><span
+              data-i18n="showArtwork"
+            ></span></label
+          ><label
+            ><span data-i18n="trackTemplate"></span
+            ><input id="trackTemplate" type="text" /></label
+          ><label
+            ><span data-i18n="startPage"></span
+            ><input id="startPage" type="url" dir="ltr"
+          /></label>
+        </details>
+        <details>
+          <summary data-i18n="sharingSettings"></summary>
+          <label
+            ><span data-i18n="copyTemplate"></span
+            ><textarea id="copyTemplate" rows="2"></textarea></label
+          ><label
+            ><span data-i18n="socialTemplate"></span
+            ><textarea id="socialTemplate" rows="2"></textarea></label
+          ><label
+            ><span>Threads</span
+            ><textarea id="threadsTemplate" rows="2"></textarea></label
+          ><label
+            ><span>Bluesky</span
+            ><textarea id="bskyTemplate" rows="2"></textarea>
+          </label>
+          <p data-i18n="templateHelp"></p>
+        </details>
+        <details>
+          <summary data-i18n="windowSettings"></summary>
+          <label class="check"
+            ><input id="rememberWindow" type="checkbox" /><span
+              data-i18n="rememberWindow"
+            ></span></label
+          ><label class="check"
+            ><input id="allowDuplicates" type="checkbox" /><span
+              data-i18n="allowDuplicates"
+            ></span
+          ></label>
+        </details>
+        <details>
+          <summary data-i18n="shortcuts"></summary>
+          <p data-i18n="shortcutHelp"></p>
+          <div id="shortcutList"></div>
+          <button id="resetShortcuts" class="button" data-i18n="reset"></button>
+          <button
+            id="shortcutsLink"
+            class="button"
+            data-i18n="openShortcuts"
+          ></button>
+        </details>
+        <details>
+          <summary data-i18n="about"></summary>
+          <p data-i18n="unofficial"></p>
+          <a
+            href="https://github.com/roppongieki/SoundCloud-Player"
+            target="_blank"
+            rel="noopener"
+            data-i18n="source"
+          ></a>
+        </details>
+      </section>
+    </main>
+  </body>
+</html>
