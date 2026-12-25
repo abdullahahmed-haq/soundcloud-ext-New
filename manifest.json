@@ -3,7 +3,7 @@
   "name": "SoundCloud Player New",
   "short_name": "SC Player",
   "description": "Unofficial popup player for SoundCloud and Spotify.",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "homepage_url": "https://akiba.cloud/soundcloud-player/",
   "permissions": [
     "tabs",
