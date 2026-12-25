@@ -114,8 +114,21 @@ python3 -m json.tool manifest.json > /dev/null
 Then load unpacked in Chrome and run the manual checklist in
 [docs/development.md](docs/development.md).
 
+## GitHub workflow (required)
+
+Remote: `origin` → `https://github.com/abdullahahmed-haq/soundcloud-ext-New.git`, branch `main`.
+
+- **Commit and push every change immediately**, one logical change per commit, with a precise
+  commit message stating exactly what changed and why (so it can be traced and reverted).
+- **Releases only after explicit user approval**: once a feature is complete, verified, and
+  the user confirms it works, bump `manifest.json` version, tag `vX.Y.Z`, push, and publish a
+  GitHub Release with the extension-only zip (`soundcloud-player-new-vX.Y.Z.zip`).
+- Never force-push `main`, rewrite pushed history, or release without approval.
+- Full instructions, commands, and rollback steps: [docs/github-workflow.md](docs/github-workflow.md).
+
 ## Docs
 
+- [docs/github-workflow.md](docs/github-workflow.md) — GitHub remote, commit/push rules, release checklist, zip build, rollback.
 - [docs/architecture.md](docs/architecture.md) — components, message protocol, tab selection, observer, playback-rate bridge.
 - [docs/sites.md](docs/sites.md) — SoundCloud and Spotify adapters: selectors, snapshot fields, actions, differences.
 - [docs/ui.md](docs/ui.md) — popup/window UI, preferences schema, i18n, theming, shortcuts, sharing.
