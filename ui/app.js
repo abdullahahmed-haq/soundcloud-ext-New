@@ -1,7 +1,9 @@
 const strings = {
   en: {
     playerName: "Player",
-    openSoundCloud: "Open SoundCloud",
+    openSite: "Open %site%",
+    service: "Playback source",
+    automatic: "Automatic",
     settings: "Settings",
     popout: "Open player window",
     seek: "Seek",
@@ -13,6 +15,7 @@ const strings = {
     next: "Next",
     repeat: "Repeat",
     like: "Like",
+    saveToLibrary: "Save to Spotify library",
     follow: "Follow artist",
     mute: "Mute",
     volume: "Volume",
@@ -38,16 +41,19 @@ const strings = {
     shortcuts: "Keyboard shortcuts",
     shortcutHelp: "Configure browser shortcuts in Chrome.",
     openShortcuts: "Open shortcuts",
-    noTab: "Open SoundCloud to start listening.",
-    noTrack: "Choose a track on SoundCloud.",
-    unavailable: "SoundCloud is loading or unavailable.",
+    noTab: "Open SoundCloud or Spotify to start listening.",
+    openToStart: "Open %site% to start listening.",
+    noTrack: "Choose a track on %site%.",
+    unavailable: "The player is loading or unavailable.",
     retry: "Retry",
     copied: "Copied",
     emptyDescription: "No description available.",
   },
   ar: {
     playerName: "المشغّل",
-    openSoundCloud: "افتح ساوند كلاود",
+    openSite: "افتح %site%",
+    service: "مصدر التشغيل",
+    automatic: "تلقائي",
     settings: "الإعدادات",
     popout: "فتح المشغّل في نافذة",
     seek: "التقدم في المقطع",
@@ -59,6 +65,7 @@ const strings = {
     next: "التالي",
     repeat: "التكرار",
     like: "إعجاب",
+    saveToLibrary: "حفظ في مكتبة سبوتيفاي",
     follow: "متابعة الفنان",
     mute: "كتم الصوت",
     volume: "مستوى الصوت",
@@ -84,9 +91,10 @@ const strings = {
     shortcuts: "اختصارات لوحة المفاتيح",
     shortcutHelp: "يمكن ضبط اختصارات المتصفح من إعدادات كروم.",
     openShortcuts: "فتح الاختصارات",
-    noTab: "افتح ساوند كلاود لبدء الاستماع.",
-    noTrack: "اختر مقطعاً على ساوند كلاود.",
-    unavailable: "ساوند كلاود قيد التحميل أو غير متاح.",
+    noTab: "افتح ساوند كلاود أو سبوتيفاي لبدء الاستماع.",
+    openToStart: "افتح %site% لبدء الاستماع.",
+    noTrack: "اختر مقطعًا على %site%.",
+    unavailable: "المشغّل قيد التحميل أو غير متاح.",
     retry: "إعادة المحاولة",
     copied: "تم النسخ",
     emptyDescription: "لا يوجد وصف.",
@@ -110,7 +118,7 @@ Object.assign(strings.en, {
   rememberWindow: "Remember window size",
   allowDuplicates: "Allow multiple player windows",
   about: "About",
-  unofficial: "An unofficial SoundCloud player.",
+  unofficial: "An unofficial player for SoundCloud and Spotify.",
   source: "Original project source",
   pressKey: "Press a key combination",
   reset: "Reset",
@@ -134,13 +142,15 @@ Object.assign(strings.ar, {
   rememberWindow: "تذكر حجم النافذة",
   allowDuplicates: "السماح بعدة نوافذ",
   about: "حول الإضافة",
-  unofficial: "مشغّل غير رسمي لساوند كلاود.",
+  unofficial: "مشغّل غير رسمي لساوند كلاود وسبوتيفاي.",
   source: "مصدر المشروع الأصلي",
   pressKey: "اضغط اختصار لوحة المفاتيح",
   reset: "إعادة ضبط",
   actionFailed: "تعذر تنفيذ الإجراء. حاول مجدداً.",
 });
 const $ = (id) => document.getElementById(id);
+const sourceMenu = $("sourceMenu");
+const sourceOptions = [...sourceMenu.querySelectorAll("button")];
 const playerWindow = new URLSearchParams(location.search).get("window") === "1";
 if (playerWindow) document.documentElement.dataset.view = "window";
 const defaults = {
@@ -149,6 +159,7 @@ const defaults = {
   colorMode: "system",
   fontSize: 14,
   showArtwork: true,
+  service: "auto",
   startPage: "https://soundcloud.com",
   fontFamilies: {},
   sizes: {},
@@ -163,9 +174,21 @@ const defaults = {
   bskyTemplate: "%title% by %artist% %url%",
   shortcuts: {},
 };
+const valuePreferenceIds = [
+  "language",
+  "colorMode",
+  "trackTemplate",
+  "copyTemplate",
+  "socialTemplate",
+  "threadsTemplate",
+  "bskyTemplate",
+];
 let prefs = { ...defaults },
   data = {},
-  busy = false;
+  currentSite = null,
+  refreshInFlight,
+  refreshQueued = false,
+  playerUpdates;
 const palettes = {
   console: {
     light: {
@@ -241,6 +264,10 @@ function contrast(a, b) {
   const v = [lum(a), lum(b)].sort((x, y) => y - x);
   return (v[0] + 0.05) / (v[1] + 0.05);
 }
+function setSettingValue(id, value) {
+  const field = $(id);
+  if (field) field.value = value;
+}
 function applyColors() {
   const palette = palettes[prefs.style][activeVariant()];
   const custom = (prefs.colors || {})[activeKey()] || {};
@@ -253,8 +280,8 @@ function applyColors() {
     "--on",
     contrast(accent, "#ffffff") >= 4.5 ? "#ffffff" : "#000000",
   );
-  $("accentColor").value = accent;
-  $("backgroundColor").value = background;
+  setSettingValue("accentColor", accent);
+  setSettingValue("backgroundColor", background);
 }
 function renderShortcuts() {
   const list = $("shortcutList");
@@ -320,9 +347,40 @@ function renderShortcuts() {
 strings.en.shortcutConflict = "Already assigned";
 strings.ar.shortcutConflict = "الاختصار مستخدم بالفعل";
 const t = (k) => strings[prefs.language][k] || k;
+function siteText(key, site) {
+  const name =
+    prefs.language === "ar"
+      ? { soundcloud: "ساوند كلاود", spotify: "سبوتيفاي" }[site]
+      : playerSites[site]?.name;
+  return t(key).replace("%site%", name || "");
+}
+function updateSiteLabels() {
+  const site = playerSites[currentSite];
+  document.title = site ? site.name + " · " + t("playerName") : t("playerName");
+  $("siteName").textContent = site?.name || t("playerName");
+  $("playerName").hidden = !site;
+  const open = siteText("openSite", currentSite);
+  $("openTrack").setAttribute("aria-label", open);
+  $("openTrack").title = open;
+  const favoriteLabel = t(currentSite === "spotify" ? "saveToLibrary" : "like");
+  $("fav").setAttribute("aria-label", favoriteLabel);
+  $("fav").title = favoriteLabel;
+}
+function updateSourceMenu() {
+  const selected =
+    sourceOptions.find((option) => option.value === prefs.service) ||
+    sourceOptions[0];
+  for (const option of sourceOptions) {
+    const checked = option === selected;
+    option.setAttribute("aria-checked", String(checked));
+    option.toggleAttribute("autofocus", checked);
+  }
+  const label = t("service") + " · " + selected.textContent.trim();
+  $("sourceButton").setAttribute("aria-label", label);
+  $("sourceButton").title = label;
+}
 function apply() {
   const root = document.documentElement;
-  document.title = "SoundCloud · " + t("playerName");
   root.lang = prefs.language;
   root.dir = prefs.language === "ar" ? "rtl" : "ltr";
   root.dataset.style = prefs.style;
@@ -351,18 +409,15 @@ function apply() {
     e.setAttribute("aria-label", t(e.dataset.label));
     e.title = t(e.dataset.label);
   });
-  [
-    "language",
-    "colorMode",
-    "startPage",
-    "trackTemplate",
-    "copyTemplate",
-    "socialTemplate",
-    "threadsTemplate",
-    "bskyTemplate",
-  ].forEach((k) => ($(k).value = prefs[k]));
-  $("fontSize").value = (prefs.sizes || {})[prefs.style] || prefs.fontSize;
-  $("fontFamily").value = (prefs.fontFamilies || {})[prefs.style] || "default";
+  updateSiteLabels();
+  updateSourceMenu();
+  for (const id of valuePreferenceIds) setSettingValue(id, prefs[id]);
+  setSettingValue("startPage", prefs.startPage);
+  setSettingValue("fontSize", (prefs.sizes || {})[prefs.style] || prefs.fontSize);
+  setSettingValue(
+    "fontFamily",
+    (prefs.fontFamilies || {})[prefs.style] || "default",
+  );
   ["titleMotion", "rememberWindow", "allowDuplicates"].forEach(
     (k) => ($(k).checked = !!prefs[k]),
   );
@@ -380,12 +435,14 @@ async function save(values) {
   apply();
   await chrome.storage.local.set({ preferences: prefs });
 }
-async function tab() {
-  return chrome.runtime.sendMessage({ channel: "player", type: "target" });
-}
-async function send(type, value) {
+async function send(type, value, tabId) {
   try {
-    return await chrome.runtime.sendMessage({ channel: "player", type, value });
+    return await chrome.runtime.sendMessage({
+      channel: "player",
+      type,
+      value,
+      tabId,
+    });
   } catch {
     return { ok: false, error: "unavailable" };
   }
@@ -396,15 +453,15 @@ function paintRange(input) {
   input.style.setProperty("--range-value", fraction * 100 + "%");
 }
 function updateRange(input, value) {
-  if (document.activeElement !== input) input.value = value || 0;
+  if (!input.matches(":active")) input.value = value || 0;
   paintRange(input);
 }
 let requestedPlaybackRate = null;
 let changingPlaybackRate = false;
-function paintPlaybackRate() {
+function paintPlaybackRate(currentRate) {
   const slider = $("playbackRate");
   const reset = $("resetPlaybackRate");
-  const rate = slider.valueAsNumber;
+  const rate = currentRate ?? slider.valueAsNumber;
   const value = rate + "×";
   paintRange(slider);
   slider.setAttribute("aria-valuetext", value);
@@ -416,7 +473,7 @@ function updatePlaybackRate() {
   if (changingPlaybackRate || slider.matches(":active")) return;
   slider.disabled = data.playbackRate == null;
   slider.value = data.playbackRate ?? 1;
-  paintPlaybackRate();
+  paintPlaybackRate(data.playbackRate);
 }
 async function changePlaybackRate() {
   requestedPlaybackRate = $("playbackRate").valueAsNumber;
@@ -424,12 +481,14 @@ async function changePlaybackRate() {
   if (changingPlaybackRate) return;
 
   changingPlaybackRate = true;
+  const tabId = data.tabId;
   let result;
   while (requestedPlaybackRate !== null) {
     const rate = requestedPlaybackRate;
     requestedPlaybackRate = null;
-    result = await send("set-playback-rate", rate);
-    if (result?.ok && data.title) data.playbackRate = result.playbackRate;
+    result = await send("set-playback-rate", rate, tabId);
+    if (result?.ok && data.tabId === tabId)
+      data.playbackRate = result.playbackRate;
   }
   changingPlaybackRate = false;
   updatePlaybackRate();
@@ -439,12 +498,17 @@ async function changePlaybackRate() {
   }
 }
 function render(v) {
-  if (!v) return;
-  const changed = data.link !== v.link;
-  Object.assign(data, v);
+  const switchedTab = data.tabId !== v.tabId;
+  const changed = switchedTab || data.link !== v.link || data.title !== v.title;
+  data = v;
+  const spotify = currentSite === "spotify";
   if (changed) {
     $("descriptionPanel").hidden = true;
     $("descriptionButton").setAttribute("aria-expanded", "false");
+  }
+  if (switchedTab || !data.link) {
+    $("sharePanel").hidden = true;
+    $("share").setAttribute("aria-expanded", "false");
   }
   $("session").hidden = false;
   if (changed && prefs.titleMotion) {
@@ -475,7 +539,15 @@ function render(v) {
     "active",
     !!data.repeat && data.repeat !== "none",
   );
-  $("follow").hidden = data.following === "self";
+  $("follow").hidden = spotify || data.following === "self";
+  $("descriptionButton").hidden = spotify || !data.link;
+  $("timestampOption").hidden = spotify;
+  $("share").disabled = !data.link;
+  for (const id of [
+    "toggle", "prev", "next", "shuffle", "repeat", "fav", "mute", "progress", "volume",
+  ]) {
+    $(id).disabled = data.disabled?.includes(id) ?? false;
+  }
   Object.entries({
     fav: data.favorite,
     follow: data.following === true,
@@ -494,49 +566,98 @@ function render(v) {
 function updateLink() {
   $("link").value =
     (data.link || "") +
-    ($("timestamp").checked && data.link
+    (currentSite === "soundcloud" && $("timestamp").checked && data.link
       ? "#t=" + (data.time?.current || "0:00")
       : "");
 }
-async function refresh() {
-  if (busy) return;
-  busy = true;
+function refresh() {
+  if (refreshInFlight) refreshQueued = true;
+  else refreshInFlight = drainRefreshes();
+  return refreshInFlight;
+}
+async function drainRefreshes() {
   try {
-    const result = await send("request-data");
-    if (result?.ok && result.data) {
-      $("status").hidden = true;
-      render(result.data);
-    } else {
-      data = {};
-      $("session").hidden = true;
-      const key = result?.ok
-        ? "noTrack"
-        : result?.error === "noTab"
-          ? "noTab"
-          : "unavailable";
-      const status = $("status");
-      const message = t(key);
-      if (status.firstChild?.textContent !== message || status.hidden) {
-        const button = document.createElement("button");
-        button.className = "button";
-        button.textContent = t(
-          key === "unavailable" ? "retry" : "openSoundCloud",
-        );
-        button.onclick = key === "unavailable" ? refresh : openSoundCloud;
-        status.replaceChildren(message, document.createElement("br"), button);
-      }
-      status.hidden = false;
-    }
+    do {
+      refreshQueued = false;
+      await refreshPlayer();
+    } while (refreshQueued);
   } finally {
-    busy = false;
+    refreshInFlight = null;
   }
 }
-async function openSoundCloud() {
-  const { tab: found } = await tab();
-  if (found) {
-    await chrome.windows.update(found.windowId, { focused: true });
-    await chrome.tabs.update(found.id, { active: true });
-  } else await chrome.tabs.create({ url: prefs.startPage });
+function playerIsVisible() {
+  return !document.hidden && $("settings").hidden;
+}
+function refreshVisible() {
+  if (playerIsVisible()) refresh();
+}
+function followTab(tabId) {
+  if (playerUpdates?.tabId === tabId) return;
+  if (playerUpdates) {
+    clearTimeout(playerUpdates.timer);
+    playerUpdates.port.disconnect();
+    playerUpdates = null;
+  }
+  if (tabId == null) return;
+  let port;
+  try {
+    port = chrome.tabs.connect(tabId, { name: "player-updates" });
+  } catch {
+    return;
+  }
+  const updates = { tabId, port };
+  playerUpdates = updates;
+  port.onMessage.addListener(() => {
+    if (playerUpdates !== updates) return;
+    refreshVisible();
+    // Pace consecutive updates in the visible view, even if the site is hidden.
+    updates.timer = setTimeout(() => {
+      if (playerUpdates === updates) port.postMessage("ready");
+    }, 80);
+  });
+  port.onDisconnect.addListener(() => {
+    void chrome.runtime.lastError;
+    clearTimeout(updates.timer);
+    if (playerUpdates === updates) playerUpdates = null;
+  });
+}
+async function refreshPlayer() {
+  const result = await send("request-data");
+  if (playerIsVisible()) followTab(result?.tabId);
+  const site = result?.site || null;
+  if (currentSite !== site) {
+    currentSite = site;
+    updateSiteLabels();
+  }
+  const status = $("status");
+  if (result?.ok && result.data) {
+    status.hidden = true;
+    render({ ...result.data, tabId: result.tabId });
+    return;
+  }
+
+  data = {};
+  $("session").hidden = true;
+  let key = "unavailable";
+  if (result?.ok) key = "noTrack";
+  else if (result?.error === "noTab") key = currentSite ? "openToStart" : "noTab";
+  const message = siteText(key, currentSite);
+  if (status.firstChild?.textContent !== message || status.hidden) {
+    const actions = document.createElement("div");
+    actions.className = "row";
+    const sites = key === "noTab" ? Object.keys(playerSites) : [currentSite];
+    for (const site of sites) {
+      const button = document.createElement("button");
+      button.className = "button";
+      button.textContent =
+        key === "unavailable" ? t("retry") : siteText("openSite", site);
+      button.onclick =
+        key === "unavailable" ? refresh : () => perform("open", site);
+      actions.append(button);
+    }
+    status.replaceChildren(message, actions);
+  }
+  status.hidden = false;
 }
 function template(value) {
   return value
@@ -574,12 +695,12 @@ async function perform(type, value) {
   actionPending = true;
   let result;
   try {
-    result = await send(type, value);
+    result = await send(type, value, data.tabId);
     await refresh();
   } finally {
     actionPending = false;
   }
-  if (!result?.ok) {
+  if (!result?.ok && result?.error !== "targetChanged") {
     $("status").hidden = false;
     $("status").textContent = t("actionFailed");
   }
@@ -591,13 +712,33 @@ document.addEventListener("DOMContentLoaded", async () => {
   };
   apply();
   refresh();
-  setInterval(() => {
-    if (!document.hidden && $("settings").hidden) refresh();
-  }, 1000);
+  setInterval(refreshVisible, 1000);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) followTab(null);
+    else refreshVisible();
+  });
+  const playerHosts = new Set(
+    Object.values(playerSites).map(({ home }) => new URL(home).hostname),
+  );
+  chrome.tabs.onUpdated.addListener((tabId, changes, tab) => {
+    if (!playerIsVisible()) return;
+    if (!("audible" in changes || "status" in changes || "url" in changes)) return;
+    if (
+      tabId === playerUpdates?.tabId ||
+      (tab.url && playerHosts.has(new URL(tab.url).hostname))
+    ) {
+      refresh();
+    }
+  });
+  chrome.tabs.onRemoved.addListener((tabId) => {
+    if (tabId === data.tabId || tabId === playerUpdates?.tabId) refreshVisible();
+  });
   chrome.storage.onChanged.addListener((changes) => {
     if (changes.preferences) {
+      const previousService = prefs.service;
       prefs = { ...defaults, ...changes.preferences.newValue };
       apply();
+      if (prefs.service !== previousService) refreshVisible();
     }
   });
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", apply);
@@ -630,13 +771,18 @@ document.addEventListener("DOMContentLoaded", async () => {
     changePlaybackRate();
   };
   $("volume").onchange = async (e) => {
+    if (currentSite === "spotify") {
+      await perform("setvolume", Number(e.target.value));
+      return;
+    }
     if (actionPending) return;
     actionPending = true;
+    const tabId = data.tabId;
     let succeeded = true;
     try {
       const delta = Number(e.target.value) - (data.volume || 0);
       for (let i = 0; i < Math.round(Math.abs(delta) / 10); i++) {
-        const result = await send(delta > 0 ? "up" : "down");
+        const result = await send(delta > 0 ? "up" : "down", undefined, tabId);
         if (!result?.ok) {
           succeeded = false;
           break;
@@ -651,13 +797,47 @@ document.addEventListener("DOMContentLoaded", async () => {
       $("status").textContent = t("actionFailed");
     }
   };
-  $("openTrack").onclick = openSoundCloud;
+  $("openTrack").onclick = () => perform("open", currentSite);
+  sourceMenu.addEventListener("beforetoggle", (event) => {
+    $("sourceButton").setAttribute(
+      "aria-expanded",
+      String(event.newState === "open"),
+    );
+  });
+  sourceMenu.onkeydown = (event) => {
+    if (event.key === "Tab") {
+      setTimeout(() => {
+        if (sourceMenu.matches(":popover-open")) sourceMenu.hidePopover();
+      }, 0);
+      return;
+    }
+    const index = sourceOptions.indexOf(document.activeElement);
+    const next = {
+      ArrowDown: (index + 1) % sourceOptions.length,
+      ArrowUp: (index + sourceOptions.length - 1) % sourceOptions.length,
+      Home: 0,
+      End: sourceOptions.length - 1,
+    }[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    sourceOptions[next].focus();
+  };
+  for (const option of sourceOptions) {
+    option.onclick = async () => {
+      sourceMenu.hidePopover();
+      $("sourceButton").focus();
+      if (prefs.service === option.value) return;
+      await save({ service: option.value });
+      await refresh();
+    };
+  }
   const showSettings = (open) => {
     $("player").hidden = open;
     $("settings").hidden = !open;
     $("settingsButton").setAttribute("aria-expanded", String(open));
     $(open ? "back" : "settingsButton").focus();
-    if (!open) refresh();
+    if (open) followTab(null);
+    else refresh();
   };
   $("settingsButton").onclick = () => showSettings($("settings").hidden);
   $("back").onclick = () => showSettings(false);
@@ -690,16 +870,10 @@ document.addEventListener("DOMContentLoaded", async () => {
       }, 500);
     });
   }
-  [
-    "language",
-    "colorMode",
-    "trackTemplate",
-    "copyTemplate",
-    "socialTemplate",
-    "threadsTemplate",
-    "bskyTemplate",
-  ].forEach((k) => ($(k).onchange = (e) => save({ [k]: e.target.value })));
-  $("startPage").onchange = (e) => {
+  for (const id of valuePreferenceIds) {
+    $(id)?.addEventListener("change", (e) => save({ [id]: e.target.value }));
+  }
+  $("startPage")?.addEventListener("change", (e) => {
     try {
       const u = new URL(e.target.value);
       if (u.protocol !== "https:" || u.hostname !== "soundcloud.com")
@@ -708,18 +882,20 @@ document.addEventListener("DOMContentLoaded", async () => {
     } catch {
       e.target.value = prefs.startPage;
     }
-  };
-  $("fontSize").onchange = (e) =>
+  });
+  $("fontSize")?.addEventListener("change", (e) =>
     save({
       sizes: {
         ...prefs.sizes,
         [prefs.style]: Math.max(12, Math.min(20, Number(e.target.value) || 14)),
       },
-    });
-  $("fontFamily").onchange = (e) =>
+    }),
+  );
+  $("fontFamily")?.addEventListener("change", (e) =>
     save({
       fontFamilies: { ...prefs.fontFamilies, [prefs.style]: e.target.value },
-    });
+    }),
+  );
   ["titleMotion", "rememberWindow", "allowDuplicates"].forEach(
     (k) => ($(k).onchange = (e) => save({ [k]: e.target.checked })),
   );
@@ -727,7 +903,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     ["accentColor", "accent"],
     ["backgroundColor", "background"],
   ])
-    $(id).onchange = (e) => {
+    $(id)?.addEventListener("change", (e) => {
       const palette = palettes[prefs.style][activeVariant()];
       const colors = { ...(prefs.colors || {}) };
       const entry = { ...(colors[activeKey()] || {}), [key]: e.target.value };
@@ -764,7 +940,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       $("colorError").textContent = "";
       colors[activeKey()] = entry;
       save({ colors });
-    };
+    });
   $("resetAppearance").onclick = () => {
     const colors = { ...prefs.colors };
     delete colors[activeKey()];
@@ -844,7 +1020,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (!entry && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey) {
       if (e.code === "KeyQ") {
         e.preventDefault();
-        openSoundCloud();
+        perform("open", currentSite);
         return;
       }
       if (/^Digit[0-9]$/.test(e.code)) {

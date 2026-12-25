@@ -79,24 +79,28 @@ summary:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
-header {
-  display: flex;
-  justify-content: space-between;
+.player-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 10px;
-  margin-bottom: 12px;
+  column-gap: 12px;
+  margin-block-end: 12px;
 }
 .brand {
   display: flex;
   align-items: center;
-  gap: 10px;
-  font-size: 0.82em;
-  line-height: 1.15;
+  min-block-size: 36px;
+  gap: 8px;
+  line-height: 1.2;
+}
+.brand-label {
+  display: grid;
+  gap: 2px;
+  font-size: 0.8em;
   color: var(--muted);
 }
-.brand strong {
-  display: inline-block;
-  font-size: 1.2em;
+.brand-label strong {
+  font-size: 1.25em;
   color: var(--text);
 }
 .mark {
@@ -127,10 +131,14 @@ header {
 .mark i:nth-child(4) {
   height: 12px;
 }
-.header-actions,
 .row {
   display: flex;
   gap: 6px;
+}
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
 }
 .icon,
 .play {
@@ -147,9 +155,65 @@ header {
 .icon:where(:not(.icon-toggle)):is(:hover, [aria-expanded="true"]) {
   background: var(--hover);
 }
+.header-actions .icon {
+  inline-size: 36px;
+  block-size: 36px;
+  border-radius: 8px;
+}
 .header-actions .icon img {
   width: 16px;
   height: 16px;
+}
+#sourceButton {
+  anchor-name: --source-button;
+}
+:root[data-view="popup"]:has(.source-menu:popover-open) main {
+  min-block-size: calc(52px + 2 * var(--gutter) + 3 * max(34px, 1.5em + 8px));
+}
+.source-menu {
+  position: fixed;
+  position-anchor: --source-button;
+  inset: auto;
+  inset-block-start: calc(var(--gutter) + 42px);
+  inset-inline-end: var(--gutter);
+  inset-block-start: calc(anchor(end) + 6px);
+  inset-inline-end: anchor(end);
+  margin: 0;
+  padding: 4px;
+  min-inline-size: 136px;
+  max-inline-size: calc(100% - 2 * var(--gutter));
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--text);
+}
+.source-menu button {
+  display: grid;
+  grid-template-columns: 1fr 9px;
+  align-items: center;
+  gap: 12px;
+  inline-size: 100%;
+  min-block-size: 34px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  text-align: start;
+}
+.source-menu button[aria-checked="true"]::after {
+  content: "";
+  inline-size: 5px;
+  block-size: 9px;
+  border: solid var(--accent);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+.source-menu button:hover,
+.source-menu button[aria-checked="true"] {
+  background: var(--hover);
+}
+.source-menu button:focus-visible {
+  outline-offset: -2px;
 }
 .icon img {
   width: 20px;

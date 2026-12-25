@@ -4,25 +4,51 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="stylesheet" href="style.css" />
+    <script defer src="../sites.js"></script>
     <script defer src="app.js"></script>
   </head>
   <body>
     <main>
-      <header>
+      <header class="player-header">
         <div class="brand">
-          <span class="mark" aria-hidden="true"
-            ><i></i><i></i><i></i><i></i
-          ></span>
-          <span
-            ><strong dir="ltr">SoundCloud</strong><br /><span
-              data-i18n="playerName"
-            ></span
-          ></span>
+          <span class="mark" aria-hidden="true">
+            <i></i><i></i><i></i><i></i>
+          </span>
+          <span class="brand-label">
+            <strong id="siteName" dir="auto"></strong>
+            <span id="playerName" data-i18n="playerName"></span>
+          </span>
         </div>
         <div class="header-actions">
+          <button
+            id="sourceButton"
+            class="icon"
+            type="button"
+            popovertarget="sourceMenu"
+            aria-haspopup="menu"
+            aria-controls="sourceMenu"
+            aria-expanded="false"
+          >
+            <img src="../assets/list-solid.svg" alt="" />
+          </button>
+          <div
+            id="sourceMenu"
+            class="source-menu"
+            popover
+            role="menu"
+            aria-labelledby="sourceButton"
+          >
+            <button type="button" role="menuitemradio" value="auto" tabindex="-1"
+              aria-checked="true" data-i18n="automatic"></button>
+            <button type="button" role="menuitemradio" value="soundcloud" tabindex="-1"
+              aria-checked="false" lang="en">SoundCloud</button>
+            <button type="button" role="menuitemradio" value="spotify" tabindex="-1"
+              aria-checked="false" lang="en">Spotify</button>
+          </div>
           <button id="popout" class="icon" data-label="popout">
-            <img src="../assets/window.svg" alt="" /></button
-          ><button
+            <img src="../assets/window.svg" alt="" />
+          </button>
+          <button
             id="settingsButton"
             class="icon"
             aria-controls="settings"
@@ -47,7 +73,7 @@
                   <h1 id="title"><bdi id="titleText">—</bdi></h1>
                   <p id="artist"><bdi id="artistText"></bdi></p>
                 </div>
-                <button id="openTrack" class="icon" data-label="openSoundCloud">
+                <button id="openTrack" class="icon">
                   <span class="external-icon" aria-hidden="true"></span>
                 </button>
               </div>
@@ -194,7 +220,7 @@
             <label
               ><span data-i18n="shareLink"></span
               ><input id="link" readonly dir="ltr" /></label
-            ><label class="check"
+            ><label id="timestampOption" class="check"
               ><input id="timestamp" type="checkbox" /><span
                 data-i18n="includeTime"
               ></span

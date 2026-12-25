@@ -1,24 +1,5 @@
 // SoundCloud controls and selectors are adapted from SoundCloud Player.
-function isValidPlaybackRate(rate) {
-  return typeof rate === "number" && rate >= 0.5 && rate <= 2;
-}
-
-function playbackRateRequest(rate = null) {
-  let playbackRate = null;
-  const receive = (event) => {
-    if (isValidPlaybackRate(event.detail)) {
-      playbackRate = event.detail;
-    }
-  };
-  document.addEventListener("sc-player:playback-rate-result", receive, {
-    once: true,
-  });
-  document.dispatchEvent(
-    new CustomEvent("sc-player:playback-rate", { detail: rate }),
-  );
-  document.removeEventListener("sc-player:playback-rate-result", receive);
-  return playbackRate;
-}
+observePlayer(".playControls");
 
 function snapshot() {
   const title = getTitle();
@@ -48,15 +29,7 @@ chrome.runtime.onMessage.addListener((request, sender, respond) => {
       return;
     }
     if (request.type === "set-playback-rate") {
-      const rate = request.value;
-      const playbackRate = isValidPlaybackRate(rate)
-        ? playbackRateRequest(rate)
-        : null;
-      respond(
-        playbackRate === null
-          ? { ok: false, error: "unavailable" }
-          : { ok: true, playbackRate },
-      );
+      respond(setPlaybackRate(request.value));
       return;
     }
 

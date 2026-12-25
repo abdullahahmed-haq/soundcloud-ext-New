@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "SoundCloud Player New",
   "short_name": "SC Player",
-  "description": "SoundCloud Popup Player \ud83d\udd25 (UNOFFICIAL!)",
+  "description": "Unofficial popup player for SoundCloud and Spotify.",
   "version": "1.0.0",
   "homepage_url": "https://akiba.cloud/soundcloud-player/",
   "permissions": [
@@ -16,13 +16,15 @@
   "content_scripts": [
     {
       "js": ["contents/playback-rate.js"],
-      "matches": ["*://soundcloud.com/*"],
+      "matches": ["*://soundcloud.com/*", "https://open.spotify.com/*"],
       "run_at": "document_start",
       "world": "MAIN"
     },
     {
       "all_frames": false,
       "js": [
+        "contents/playback-rate-client.js",
+        "contents/player-observer.js",
         "contents/contents.js",
         "contents/utils.js"
       ],
@@ -30,6 +32,14 @@
         "*://soundcloud.com/*"
       ],
       "run_at": "document_start"
+    },
+    {
+      "matches": ["https://open.spotify.com/*"],
+      "js": [
+        "contents/playback-rate-client.js",
+        "contents/player-observer.js",
+        "contents/spotify.js"
+      ]
     }
   ],
   "action": {
@@ -47,7 +57,7 @@
   },
   "commands": {
     "open": {
-      "description": "Open the SoundCloud tab"
+      "description": "Open the music player tab"
     },
     "toggle": {
       "description": "Play or pause"
@@ -93,6 +103,7 @@
     }
   },
   "host_permissions": [
-    "https://soundcloud.com/*"
+    "https://soundcloud.com/*",
+    "https://open.spotify.com/*"
   ]
 }
